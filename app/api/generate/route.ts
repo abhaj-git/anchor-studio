@@ -189,6 +189,55 @@ async function generateWithOpenAI(situation: string) {
   return normalizeGeneration(extractJson(text));
 }
 
+async function generateWithGemini(situation: string) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not configured");
+
+  const model = process.env.LLM_MODEL || "gemini-2.5-flash";
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: SYSTEM_PROMPT }],
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: `Create a grounded reframe and mantra for: ${situation}`,
+              },
+            ],
+          },
+        ],
+        generationConfig: {
+          maxOutputTokens: 350,
+          temperature: 0.7,
+          responseMimeType: "application/json",
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Gemini request failed with ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string }> };
+    }>;
+  };
+  const text = data.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text || "")
+    .join("");
+  if (!text) throw new Error("Gemini returned no text");
+  return normalizeGeneration(extractJson(text));
+}
+
 export async function POST(request: NextRequest) {
   const ip = getIp(request);
   if (isRateLimited(ip)) {
@@ -234,10 +283,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const provider = (process.env.LLM_PROVIDER || "anthropic").toLowerCase();
-    const result =
-      provider === "openai"
-        ? await generateWithOpenAI(cleaned)
-        : await generateWithAnthropic(cleaned);
+    const result = await (provider === "gemini"
+      ? generateWithGemini(cleaned)
+      : provider === "openai"
+        ? generateWithOpenAI(cleaned)
+        : generateWithAnthropic(cleaned));
     return NextResponse.json(result);
   } catch (error) {
     console.error("Generation failed:", error);

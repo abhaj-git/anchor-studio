@@ -6,7 +6,7 @@ downloadable vision cards during high-pressure moments.
 ## Product flow
 
 1. Pick a pressure trigger or describe the current situation.
-2. Generate a grounded reframe and six-line mantra with Anthropic or OpenAI.
+2. Generate a grounded reframe and six-line mantra with Gemini, Anthropic, or OpenAI.
 3. Speak or sing the mantra over one of three Web Audio ambient beds.
 4. Save voice recordings offline in IndexedDB.
 5. Combine a selfie, mantra lines, and generated copy into a downloadable
@@ -32,8 +32,9 @@ only in production, so test installation with `npm run build && npm start`.
 
 ## Environment variables
 
-- `LLM_PROVIDER`: `anthropic` (default) or `openai`
+- `LLM_PROVIDER`: `gemini`, `anthropic` (default), or `openai`
 - `LLM_MODEL`: optional provider-compatible model override
+- `GEMINI_API_KEY`: required when using Gemini
 - `ANTHROPIC_API_KEY`: required when using Anthropic
 - `OPENAI_API_KEY`: required when using OpenAI
 
